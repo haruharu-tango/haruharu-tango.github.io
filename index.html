@@ -1141,6 +1141,7 @@ function welcomeHTML() {
 }
 function renderView() {
   const v = $('#view');
+  if (home || view !== 'study') v.style.minHeight = '';
   if (!S.mode || home) { v.innerHTML = welcomeHTML(); return; }
   if (view === 'study') v.innerHTML = studyHTML();
   else if (view === 'quiz') v.innerHTML = quizHTML();
@@ -1187,9 +1188,12 @@ function render() {
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const toStudy = () => {
   const c = $('#card'); if (!c) return;
+  const v = $('#view'); v.style.minHeight = '';
   const tabs = $('#tabs'), off = (tabs && !tabs.hidden ? tabs.offsetHeight : 0) + 6, p = $('.panel.tp');
   const target = (p || c).getBoundingClientRect().top;
   const y = Math.max(0, scrollY + target - off);
+  // 카드가 짧아도 같은 위치까지 내려갈 수 있게 아래 공간을 확보 (화면이 위로 밀려 올라오지 않게)
+  for (let k = 0; k < 3; k++) { const need = y + innerHeight - document.documentElement.scrollHeight; if (need <= 0) break; v.style.minHeight = (v.offsetHeight + need + 2) + 'px'; }
   if (Math.abs(y - scrollY) > 4) window.scrollTo({ top: y, behavior: 'auto' });
 };
 const toCard = force => {
