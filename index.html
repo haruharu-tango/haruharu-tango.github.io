@@ -1168,12 +1168,10 @@ function render() {
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const toStudy = () => {
   const c = $('#card'); if (!c) return;
-  const tabs = $('#tabs'), off = (tabs && !tabs.hidden ? tabs.offsetHeight : 0) + 6, p = $('.panel.tp'), dock = $('.act.dock');
-  const cr = c.getBoundingClientRect(), dh = dock ? dock.offsetHeight : 0;
-  let target = p ? p.getBoundingClientRect().top : cr.top;
-  if (cr.bottom - target > innerHeight - off - dh) target = cr.top;
+  const tabs = $('#tabs'), off = (tabs && !tabs.hidden ? tabs.offsetHeight : 0) + 6, p = $('.panel.tp');
+  const target = (p || c).getBoundingClientRect().top;
   const y = Math.max(0, scrollY + target - off);
-  if (Math.abs(y - scrollY) > 4) window.scrollTo({ top: y, behavior: smooth() });
+  if (Math.abs(y - scrollY) > 4) window.scrollTo({ top: y, behavior: 'auto' });
 };
 const toCard = force => {
   const c = $('#card'); if (!c) return;
@@ -1203,7 +1201,7 @@ document.addEventListener('click', e => {
   if (a === 'row') { const id = el.dataset.id; if (LV.hide && !LV.shown.has(id)) LV.shown.add(id); else LV.open.has(id) ? LV.open.delete(id) : LV.open.add(id); rowsRender(); return; }
   let jump = false;
   if (a === 'intro-next') { introNext(); jump = true; }
-  else if (a === 'reveal') { revealed = true; jump = true; }
+  else if (a === 'reveal') { revealed = true; }
   else if (a === 'grade') { grade(+el.dataset.g); jump = true; }
   else if (a === 'more') { P().ex += 5; save(); build(true); jump = true; }
   else if (a === 'lvnext') { S.scope = 'lv' + v; save(); build(true); jump = true; }
@@ -1248,7 +1246,7 @@ document.addEventListener('keydown', e => {
   if (view === 'study' && Q && Q.length && !needStart()) {
     const q = Q[0];
     if (k === 's' || k === 'S') { toggleFav(q.id); return; }
-    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (q.intro) { introNext(); renderView(); toCard(); } else if (!revealed) { revealed = true; renderView(); toCard(); } }
+    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (q.intro) { introNext(); renderView(); toCard(); } else if (!revealed) { revealed = true; renderView(); } }
     else if (revealed && !q.intro && ['1', '2', '3'].includes(k)) { grade(+k - 1); renderView(); toCard(); }
   } else if (view === 'quiz' && quiz && quiz.i < quiz.items.length) {
     const it = quiz.items[quiz.i];
