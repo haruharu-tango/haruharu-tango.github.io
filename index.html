@@ -445,12 +445,14 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 const HAN = /[㐀-鿿]/;
 
-/* kana -> 한글 발음 (읽기 보조, 장음 ー 생략) */
+// kana -> 한글 발음 (읽기 보조, 장음 ー·おう·うう의 う 생략)
 const KB = {}, KY = {};
 { const b = "あ아い이う우え에お오か카き키く쿠け케こ코が가ぎ기ぐ구げ게ご고さ사し시す스せ세そ소ざ자じ지ず즈ぜ제ぞ조た타ち치つ츠て테と토だ다ぢ지づ즈で데ど도な나に니ぬ누ね네の노は하ひ히ふ후へ헤ほ호ば바び비ぶ부べ베ぼ보ぱ파ぴ피ぷ푸ぺ페ぽ포ま마み미む무め메も모や야ゆ유よ요ら라り리る루れ레ろ로わ와を오ゔ부ぁ아ぃ이ぅ우ぇ에ぉ오ゃ야ゅ유ょ요";
   for (let i = 0; i < b.length; i += 2) KB[b[i]] = b[i + 1];
   const y = "きゃ캬きゅ큐きょ쿄しゃ샤しゅ슈しょ쇼ちゃ차ちゅ추ちょ초にゃ냐にゅ뉴にょ뇨ひゃ햐ひゅ휴ひょ효みゃ먀みゅ뮤みょ묘りゃ랴りゅ류りょ료ぎゃ갸ぎゅ규ぎょ교じゃ자じゅ주じょ조びゃ뱌びゅ뷰びょ뵤ぴゃ퍄ぴゅ퓨ぴょ표てぃ티でぃ디ふぁ파ふぃ피ふぇ페ふぉ포うぃ위うぇ웨うぉ워しぇ셰じぇ제ちぇ체ゔぁ바ゔぃ비ゔぇ베ゔぉ보";
   for (let i = 0; i < y.length; i += 3) KY[y.slice(i, i + 2)] = y[i + 2]; }
+const KEEP_U = String.fromCharCode(1);
+const longOU = out => { const L = out[out.length - 1]; if (!L) return false; const n = L.charCodeAt(0) - 0xAC00; if (n < 0 || n > 11171 || n % 28) return false; return [8, 12, 13, 17, 18].includes(Math.floor(n / 28) % 21); };
 const k2h = str => {
   const s = [...str].map(c => { const n = c.charCodeAt(0); return n >= 0x30A1 && n <= 0x30F6 ? String.fromCharCode(n - 0x60) : c; }).join('');
   const out = [];
@@ -460,11 +462,21 @@ const k2h = str => {
     if (c === 'っ') { fin(19); continue; }
     if (c === 'ん') { fin(4); continue; }
     if (c === 'ー' || c === '〜' || c === '~') continue;
+    if (c === KEEP_U) { out.push('우'); continue; }
+    if (c === 'う' && longOU(out)) continue;
     if (KY[two]) { out.push(KY[two]); i++; continue; }
     if (KB[c]) { out.push(KB[c]); continue; }
     out.push(c === '、' ? ', ' : c === '・' ? ' · ' : c === '?' ? '?' : c === '!' ? '!' : c === '。' ? '.' : c);
   }
   return out.join('');
+};
+
+// 발음용 읽기: ^は→わ, ^へ→え, 한자 바로 뒤의 う(思う 등)는 소리 내어 읽음
+const pronOf = ja => {
+  let o = '', prev = false, i = 0, m; const re = new RegExp(RX.source, 'g');
+  const lit = s => { for (let k = 0; k < s.length; k++) { const ch = s[k]; if (ch === '^') { const n = s[k + 1]; if (n === 'は') { o += 'わ'; k++; } else if (n === 'へ') { o += 'え'; k++; } prev = false; continue; } o += ch === 'う' && prev ? KEEP_U : ch; prev = false; } };
+  while ((m = re.exec(ja))) { lit(ja.slice(i, m.index)); o += m[2]; prev = true; i = m.index + m[0].length; }
+  lit(ja.slice(i)); return o;
 };
 
 /* 후리가나 + 예문 속 단어 강조 */
@@ -533,9 +545,9 @@ for (const c of CATS) {
     const f = line.split('|').map(x => x.trim());
     const lv = /^[1-3]$/.test(f[0]) ? +f.shift() : 1;
     if (f.length < 3 || !f[0] || !f[2]) continue;
-    const [ko, kp, ja, exKo = '', exJa = '', nKo = '', nJa = '', ov = ''] = f;
+    const [ko, kp, ja0, exKo = '', exJa = '', nKo = '', nJa = '', ov = ''] = f, ja = ja0.replace(/\^/g, '');
     const w = { id: ko + '/' + plain(ja), cat: c.key, lv, ko, kp, ja, jp: plain(ja), jr: ov || yomi(ja), exKo, exJa, nKo, nJa };
-    w.hg = k2h(w.jr); w.kanji = HAN.test(w.jp);
+    w.hg = k2h(ov || pronOf(ja0)); w.kanji = HAN.test(w.jp);
     if (BY[w.id]) continue;
     BY[w.id] = w; WORDS.push(w);
   }
@@ -647,9 +659,13 @@ const LS = 'futari-tango-v1';
 const INT = [0, 1, 3, 7, 14, 30, 60];
 const newP = () => ({ c: {}, nd: 0, nn: 0, ex: 0, log: {}, fav: {} });
 const DEF = () => ({ v: 1, mode: null, theme: 'auto', vg: 'f', rh: 21, sp: 'all', perDay: 10, furi: true, pron: true, dir: 'fwd', scope: 'all', fs: 0, wk: false, qp: 'learned', qt: 'mix', qcat: (CATS[0] || {}).key || '', at: 0, p: { kr: newP(), jp: newP() } });
-const fix = s => { s = Object.assign(DEF(), s || {}); s.p = Object.assign(DEF().p, s.p || {}); for (const k of ['kr', 'jp']) s.p[k] = Object.assign(newP(), s.p[k] || {}); if (s.scope !== 'all' && !/^lv[1-3]$/.test(s.scope) && !CATS.some(c => c.key === s.scope)) s.scope = 'all'; if (!/^lv[1-3]$/.test(s.qcat) && !CATS.some(c => c.key === s.qcat)) s.qcat = (CATS[0] || {}).key || ''; if (!['learned', 'wrong', 'fav', 'cat'].includes(s.qp)) s.qp = 'learned'; for (const k of ['kr', 'jp']) if (!s.p[k].fav || typeof s.p[k].fav !== 'object') s.p[k].fav = {}; if (!['auto', 'light', 'dark'].includes(s.theme)) s.theme = 'auto'; if (s.vg !== 'f' && s.vg !== 'm') s.vg = 'f'; if (s.sp === 'greet' || (s.sp !== 'all' && !/^lv[1-3]$/.test(s.sp) && !CATS.some(c => c.key === s.sp))) s.sp = 'all'; if (!(Number.isInteger(s.rh) && s.rh >= 6 && s.rh <= 23)) s.rh = 21; if (![5, 10, 20, 30, 50].includes(s.perDay)) s.perDay = s.perDay > 10 ? 20 : 10; return s; };
+// 2026-11-30 단어 표기 정리로 바뀐 ID → 진도·별표를 새 ID로 옮김
+const MOVED = {"주세요/下さい": "주세요/ください", "남자 (男)/男": "남자 (한 글자 말)/男", "여자 (女)/女": "여자 (한 글자 말)/女", "소매치기/掏摸": "소매치기/すり", "여자 · 여학생 (女子)/女子": "여자 · 여학생 (한자어)/女子", "엄마 (ママ)/ママ": "엄마 (아이 말투)/ママ", "~하는 사람 (者)/者": "~하는 사람 (딱딱한 말)/者", "남자 · 남학생 (男子)/男子": "남자 · 남학생 (한자어)/男子", "~부인 (夫人)/夫人": "~ 부인 (격식)/夫人", "바구니/籠": "바구니/かご", "동전 (硬貨)/硬貨": "동전 (격식)/硬貨", "휴대 (携帯)/携帯": "휴대 · 휴대폰/携帯", "딱 · 마침/丁度": "딱 · 마침/ちょうど", "~지만 (けれど)/けれど": "~지만 (조금 정중)/けれど", "~을 위해/為": "~을 위해/ため", "자꾸 · 연신/頻りに": "자꾸 · 연신/しきりに", "종종/屡々": "종종/しばしば", "기껏해야/精々": "기껏해야/せいぜい", "공교롭게도/生憎": "공교롭게도/あいにく", "혹은/或いは": "혹은/あるいは", "어차피 언젠가/何れ": "어차피 언젠가/いずれ", "이른바/所謂": "이른바/いわゆる", "대략/凡そ": "대략/およそ", "마침 우연히/偶々": "마침 우연히/たまたま", "아울러/尚": "아울러/なお", "뭐 때문에 (なんで)/何で": "뭐 때문에 · 왜 (편한 말)/何で", "거의 (ほぼ)/ほぼ": "거의 · 대략/ほぼ", "뭐 · 어머 (まあ)/まあ": "뭐 · 어머 (감탄)/まあ", "바로 (まさに)/正に": "바로 · 그야말로/正に", "점점 더/益々": "점점 더/ますます", "깎다/剥く": "깎다/むく", "속이다/騙す": "속이다/だます", "족하다/足りる": "모자라지 않다 · 충분하다/足りる", "깜짝 놀라다 (驚く)/驚く": "깜짝 놀라다/驚く", "괴롭히다/苛める": "괴롭히다/いじめる", "내려오다 (下りる)/下りる": "내려오다/下りる", "긁다/掻く": "긁다/かく", "엎지르다/零す": "엎지르다/こぼす", "넘쳐흐르다/零れる": "넘쳐흐르다/こぼれる", "사용하다 (用いる)/用いる": "사용하다 · 쓰다 (격식)/用いる", "말하다 (述べる)/述べる": "말하다 · 진술하다/述べる", "(씨를) 뿌리다/蒔く": "(씨를) 뿌리다/まく", "배우다 (学ぶ)/学ぶ": "배우다 · 익히다/学ぶ", "(페이지를) 넘기다/捲る": "(페이지를) 넘기다/めくる", "감탄하다/感心": "감탄하다/感心する", "미지근하다/温い": "미지근하다/ぬるい", "잘하다 · 맛있다 (うまい)/うまい": "잘하다 · 맛있다 (편한 말)/うまい", "제멋대로/我儘": "제멋대로/わがまま", "견딜 수 없다/堪らない": "견딜 수 없다/たまらない", "눈부시다/眩しい": "눈부시다/まぶしい", "먼지/埃": "먼지/ほこり", "거실 (居間)/居間": "거실 (일본식 방)/居間", "날개 (翼)/翼": "날개 (비행기·새)/翼", "쥐/鼠": "쥐/ねずみ", "날개 (羽)/羽": "날개 · 깃/羽", "사전 (辞典)/辞典": "사전 (전문 사전)/辞典", "짜증/苛々": "짜증/イライラ", "~라고 합니다 (申す)/申す": "~라고 합니다 (겸양)/申す", "하겠습니다 (致す)/致す": "하겠습니다 (겸양)/致す", "탓/所為": "탓/せい", "수다/お喋り": "수다/おしゃべり", "줘 (ちょうだい)/頂戴": "줘 (편한 말)/ちょうだい", "당연히 ~할 터/筈": "당연히 ~할 터/はず", "것 · 일 (事)/事": "것 · 일 (추상)/事", "안 · 속 (内)/内": "~하는 동안 · 안/内", "자기 자신 (自身)/自身": "자기 자신/自身", "~할 때 (際)/際": "~할 때 (격식)/際", "유리함 (有利)/有利": "유리함/有利", "자기 (自己)/自己": "자기 (한자어)/自己", "보통 (並)/並": "보통 (등급)/並", "세상 (世)/世": "세상 (한 글자 말)/世", "속담/諺": "속담/ことわざ", "시 (詩)/詩": "시 (문학)/詩", "가글/嗽": "가글/うがい"};
+let movedAny = false;
+const movIds = p => { for (const o in MOVED) { const n = MOVED[o]; if (p.c[o]) { if (!p.c[n]) p.c[n] = p.c[o]; delete p.c[o]; movedAny = true; } if (p.fav[o]) { if (!p.fav[n]) p.fav[n] = p.fav[o]; delete p.fav[o]; movedAny = true; } } };
+const fix = s => { s = Object.assign(DEF(), s || {}); s.p = Object.assign(DEF().p, s.p || {}); for (const k of ['kr', 'jp']) s.p[k] = Object.assign(newP(), s.p[k] || {}); if (s.scope !== 'all' && !/^lv[1-3]$/.test(s.scope) && !CATS.some(c => c.key === s.scope)) s.scope = 'all'; if (!/^lv[1-3]$/.test(s.qcat) && !CATS.some(c => c.key === s.qcat)) s.qcat = (CATS[0] || {}).key || ''; if (!['learned', 'wrong', 'fav', 'cat'].includes(s.qp)) s.qp = 'learned'; for (const k of ['kr', 'jp']) if (!s.p[k].fav || typeof s.p[k].fav !== 'object') s.p[k].fav = {}; if (!['auto', 'light', 'dark'].includes(s.theme)) s.theme = 'auto'; if (s.vg !== 'f' && s.vg !== 'm') s.vg = 'f'; if (s.sp === 'greet' || (s.sp !== 'all' && !/^lv[1-3]$/.test(s.sp) && !CATS.some(c => c.key === s.sp))) s.sp = 'all'; if (!(Number.isInteger(s.rh) && s.rh >= 6 && s.rh <= 23)) s.rh = 21; if (![5, 10, 20, 30, 50].includes(s.perDay)) s.perDay = s.perDay > 10 ? 20 : 10; for (const k of ['kr', 'jp']) movIds(s.p[k]); return s; };
 let S = DEF();
-try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j && j.v === 1) S = fix(j); } catch (e) {}
+try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j && j.v === 1) S = fix(j); if (movedAny) localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
 const P = () => S.p[S.mode];
 const L = () => T[S.mode || 'kr'];
 let moveMsg = '';
