@@ -394,6 +394,8 @@ mark{background:linear-gradient(transparent 55%,var(--mark) 55%);color:inherit;f
 .lvp .pm{font-size:.95rem;letter-spacing:-.02em}
 .lvp.l1 .pm{background:var(--good-soft);color:var(--lv1)}.lvp.l2 .pm{background:var(--pri-soft);color:var(--lv2)}.lvp.l3 .pm{background:rgba(124,77,255,.12);color:var(--lv3)}
 .lvp .s em{font-style:normal;font-weight:700;color:var(--ink2)}
+.lvp.ph{margin-top:.35rem;border-style:dashed}
+.lvp.ph .pm{background:var(--warn-soft);font-size:1.2rem}
 .pref h3{font-size:.92rem;margin:0 0 .5rem;font-weight:800}
 .pref p{margin:.45rem 0 0;color:var(--sub);font-size:.86rem}
 .pref ol{margin:0;padding-left:1.2rem;font-size:.92rem;line-height:1.65}
@@ -551,7 +553,7 @@ const T = {
     scope: '새 단어 범위', phName: '기초 한마디', all: '전체 분류', scopeAll: '전체 (Lv.1부터 차례로)',
     fav: '별표', favA: '별표 (외우기 어려운 단어)', favB: ['별표하기', '별표됨'],
     start: { h: '어디서부터 시작할까요?', sub: '고른 수준의 새 단어부터 나와요. 나중에 "오늘 학습"의 새 단어 범위에서 언제든 바꿀 수 있어요.',
-      lv: [['처음 배워요', '인사·숫자 같은 기본 단어부터', 'JLPT N5'], ['기본은 알아요', '일상에서 자주 쓰는 단어', 'JLPT N4'], ['N3를 준비해요', '시험과 생활에 필요한 단어', 'JLPT N3']], n: n => `${n}개` },
+      lv: [['처음 배워요', '인사·숫자 같은 기본 단어부터', 'JLPT N5'], ['기본은 알아요', '일상에서 자주 쓰는 단어', 'JLPT N4'], ['N3를 준비해요', '시험과 생활에 필요한 단어', 'JLPT N3']], ph: ['여행·일상에서 바로 쓰는 짧은 문장', '인사·주문·길 묻기'], n: n => `${n}개` },
     lvDone: n => `Lv.${n}의 새 단어를 모두 봤어요.`, lvNext: (n, nm) => `Lv.${n} ${nm}으로 넘어가기`,
     read: '읽기', pron: '발음', mean: '뜻', ex: '예문', lapse: n => `틀린 횟수 ${n}`,
     askFwd: '읽는 법과 뜻을 떠올려 보세요', askRev: '일본어로 뭐라고 할까요?', hint: '소리 내어 말해 본 뒤 정답을 확인하세요.',
@@ -589,7 +591,7 @@ const T = {
     scope: '新しい単語の範囲', phName: '基礎のひとこと', all: 'すべて', scopeAll: 'すべて(Lv.1から順に)',
     fav: '星マーク', favA: '星マーク(覚えにくい単語)', favB: ['星をつける', '星つき'],
     start: { h: 'どこから始めますか?', sub: '選んだレベルの新しい単語から出てきます。あとで「今日の学習」の「新しい単語の範囲」でいつでも変えられます。',
-      lv: [['はじめて学ぶ', 'あいさつや数字など基本の単語から', 'TOPIK 1級'], ['基本はわかる', '毎日よく使う単語', 'TOPIK 2級'], ['もっと上をめざす', '試験と生活に必要な単語', 'TOPIK 3級']], n: n => `${n}個` },
+      lv: [['はじめて学ぶ', 'あいさつや数字など基本の単語から', 'TOPIK 1級'], ['基本はわかる', '毎日よく使う単語', 'TOPIK 2級'], ['もっと上をめざす', '試験と生活に必要な単語', 'TOPIK 3級']], ph: ['旅行や毎日すぐ使える短い文', 'あいさつ・注文・道を聞く'], n: n => `${n}個` },
     lvDone: n => `Lv.${n}の新しい単語はすべて見ました。`, lvNext: (n, nm) => `Lv.${n} ${nm}に進む`,
     read: '読み', pron: '発音', mean: '意味', ex: '例文', lapse: n => `間違えた回数 ${n}`,
     askFwd: '読み方と意味を思い出してみましょう', askRev: '韓国語で何と言いますか?', hint: '声に出して言ってから、答えを確認しましょう。',
@@ -897,7 +899,8 @@ function doneHTML(s) {
 function startHTML() {
   const t = L(), ts = t.start;
   return `<section class="pick fade"><div><h2>${esc(ts.h)}</h2><p class="muted">${esc(ts.sub)}</p></div>
-    ${[1, 2, 3].map(n => `<button type="button" class="pbtn lvp l${n}" data-act="lvpick" data-v="${n}"><span class="pm">Lv.${n}</span><span><b>${esc(t.lvN[n - 1])} · ${esc(ts.lv[n - 1][0])}</b><span class="s">${esc(ts.lv[n - 1][1])}<br><em>${esc(ts.lv[n - 1][2])}</em> · ${esc(ts.n(WORDS.filter(w => w.lv === n).length))}</span></span>${ic('chev')}</button>`).join('')}</section>`;
+    ${[1, 2, 3].map(n => `<button type="button" class="pbtn lvp l${n}" data-act="lvpick" data-v="${n}"><span class="pm">Lv.${n}</span><span><b>${esc(t.lvN[n - 1])} · ${esc(ts.lv[n - 1][0])}</b><span class="s">${esc(ts.lv[n - 1][1])}<br><em>${esc(ts.lv[n - 1][2])}</em> · ${esc(ts.n(WORDS.filter(w => w.lv === n && w.cat !== 'greet').length))}</span></span>${ic('chev')}</button>`).join('')}
+    <button type="button" class="pbtn lvp ph" data-act="lvpick" data-v="ph"><span class="pm" aria-hidden="true">💬</span><span><b>${esc(t.phName)}</b><span class="s">${esc(ts.ph[0])}<br><em>${esc(ts.ph[1])}</em> · ${esc(ts.n(WORDS.filter(w => w.cat === 'greet').length))}</span></span>${ic('chev')}</button></section>`;
 }
 function phraseHTML() {
   const cp = WORDS.filter(w => w.cat === 'greet' && w.exKo && !/[()]/.test(w.ko)); if (!cp.length) return '';
@@ -1197,7 +1200,7 @@ document.addEventListener('click', e => {
   if (a === 'wk') { if (e.detail && el.blur) el.blur(); S.wk = !S.wk; save(); const m = $('#pmore'); if (m) m.hidden = !S.wk; el.setAttribute('aria-expanded', String(S.wk)); return; }
   if (a === 'scope-ph') { if (S.scope === 'greet') S.scope = S.sp || 'all'; else { S.sp = S.scope; S.scope = 'greet'; } save(); stale = true; renderView(); return; }
   if (a === 'fav') { toggleFav(el.dataset.id); return; }
-  if (a === 'lvpick') { S.scope = 'lv' + v; P().ob = 1; Q = null; save(); renderView(); window.scrollTo(0, 0); requestAnimationFrame(() => toStudy()); return; }
+  if (a === 'lvpick') { if (v === 'ph') { S.scope = 'greet'; S.sp = 'lv1'; } else S.scope = S.sp = 'lv' + v; P().ob = 1; Q = null; save(); renderView(); window.scrollTo(0, 0); requestAnimationFrame(() => toStudy()); return; }
   if (a === 'row') { const id = el.dataset.id; if (LV.hide && !LV.shown.has(id)) LV.shown.add(id); else LV.open.has(id) ? LV.open.delete(id) : LV.open.add(id); rowsRender(); return; }
   let jump = false;
   if (a === 'intro-next') { introNext(); jump = true; }
